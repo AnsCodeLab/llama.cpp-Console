@@ -741,6 +741,22 @@ public sealed partial class ReleaseHardeningTests
 
 
     [Fact]
+    public void RuntimeBuildCatalogServiceExposesSyclPresetWithCorrectBackend()
+    {
+        var rows = RuntimeBuildCatalogService.PresetRows(CreateTempRoot());
+        var sycl = rows.Single(preset => preset.Id == "official-sycl");
+        var sourceEntry = new RuntimeSourceEntry(
+            sycl.Id, sycl.Label, sycl.RepoUrl, sycl.Branch, sycl.Cuda,
+            "/src", "abc", DateTimeOffset.UtcNow, "sycl");
+
+        Assert.Equal(RuntimeBackend.Sycl, RuntimeBuildCatalogService.BuildBackend(sycl));
+        Assert.Equal("SYCL WSL", RuntimeBuildCatalogService.BackendLabel(sycl));
+        Assert.Equal("SYCL", RuntimeBuildCatalogService.BackendLabel(sourceEntry));
+        Assert.Equal("sycl", RuntimeBuildCatalogService.BackendKey(RuntimeBackend.Sycl));
+    }
+
+
+    [Fact]
     public async Task TrackedProcessRunnerCapturesOutputErrorAndStandardInput()
     {
         var runner = new TrackedProcessRunner();
