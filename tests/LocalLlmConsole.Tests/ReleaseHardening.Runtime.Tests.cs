@@ -784,6 +784,9 @@ public sealed partial class ReleaseHardeningTests
         // --no-mmap forced when MmapMode = "auto"
         Assert.Contains("--no-mmap", argsAuto);
         Assert.DoesNotContain(argsAuto, a => a == "--mmap");
+        // --n-gpu-layers also present when GpuLayers = 0 (SYCL always emits it)
+        Assert.Contains("--n-gpu-layers", argsAuto);
+        Assert.Contains("0", argsAuto);
     }
 
 
