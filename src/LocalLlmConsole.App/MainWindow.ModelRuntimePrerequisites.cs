@@ -58,6 +58,19 @@ public partial class MainWindow
         throw new InvalidOperationException(WslEnvironmentService.VulkanToolsIncompleteMessage(distroName, detail));
     }
 
+    private async Task EnsureWslSyclOneApiReadyAsync(string distroName)
+    {
+        var result = await RunWslPreflightAsync(distroName, WslSetupCommands.SyclOneApiPreflightCommand);
+        if (result.ExitCode == 0) return;
+
+        var detail = CommandLineService.FirstNonBlankLine(result.Error);
+        if (string.IsNullOrWhiteSpace(detail)) detail = CommandLineService.FirstNonBlankLine(result.Output);
+        var message = string.IsNullOrWhiteSpace(detail)
+            ? $"Intel oneAPI (icpx/sycl-ls) was not ready in {distroName}. Use WSL Linux > Install Intel oneAPI from the app."
+            : $"Intel oneAPI was not ready in {distroName}: {detail}";
+        throw new InvalidOperationException(message);
+    }
+
     private async Task<ProcessRunResult> RunWslPreflightAsync(string distroName, string script)
     {
         var psi = new ProcessStartInfo(HostExecutableResolver.WslExe())

@@ -42,6 +42,7 @@ public partial class MainWindow
     private readonly MainWindowViewModel _viewModel = new();
     private AppSettings _settings;
     private AppSettings? _activeRuntimeSettings;
+    private RuntimeBackend _activeRuntimeBackend = RuntimeBackend.Cpu;
     private OpenCodeFileSet _openCodeFiles = new("", "");
 
     private readonly HashSet<string> _autoScannedRuntimeRoots = new(StringComparer.OrdinalIgnoreCase);
@@ -167,6 +168,10 @@ public partial class MainWindow
     private WpfButton? _wslDeleteBuildToolsButton;
     private WpfButton? _wslDeleteCudaToolkitButton;
     private WpfButton? _wslDeleteVulkanToolsButton;
+    private WpfButton? _wslInstallSyclRuntimeButton;
+    private WpfButton? _wslInstallSyclOneApiButton;
+    private WpfButton? _wslDeleteSyclRuntimeButton;
+    private WpfButton? _wslDeleteSyclOneApiButton;
     private WpfProgressBar? _runtimeDashboardModelProgress;
     private TextBlock? _modelsFolderText;
     private TextBlock? _runtimesFolderText;

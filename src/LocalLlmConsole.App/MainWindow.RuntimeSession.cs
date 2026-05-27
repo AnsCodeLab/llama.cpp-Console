@@ -66,6 +66,7 @@ public partial class MainWindow
 
                 _llama.AttachExisting(runtime, model.Id, session.LaunchSettings, session.LogPath, LlamaRuntimeState.Loading, session.ProcessMarker);
                 _activeRuntimeSettings = session.LaunchSettings;
+                _activeRuntimeBackend = runtime.Backend;
                 StartModelLoadingTimer(model.Name, session.LaunchSettings);
                 StartRuntimeReadinessMonitor(model, session.LaunchSettings);
                 StartRuntimeDashboardRefreshTimer();
@@ -76,6 +77,7 @@ public partial class MainWindow
 
             _llama.AttachExisting(runtime, model.Id, session.LaunchSettings, session.LogPath, processMarker: session.ProcessMarker);
             _activeRuntimeSettings = session.LaunchSettings;
+            _activeRuntimeBackend = runtime.Backend;
             SetStatus($"Recovered running model {model.Name} at {RuntimeEndpointService.EndpointDisplay(session.LaunchSettings)}.");
             StartRuntimeDashboardRefreshTimer();
             await RefreshOverviewModelSelectorAsync();

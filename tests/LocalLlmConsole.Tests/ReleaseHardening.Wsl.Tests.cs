@@ -106,6 +106,8 @@ public sealed partial class ReleaseHardeningTests
         Assert.Equal("Update CPU Tools", WslEnvironmentService.CpuToolsActionLabel(new WslToolSnapshot(true, false, false, "CPU OK", "CUDA missing", "Vulkan missing")));
         Assert.Equal("Update CUDA", WslEnvironmentService.CudaToolsActionLabel(new WslToolSnapshot(false, true, false, "CPU missing", "CUDA OK", "Vulkan missing")));
         Assert.Equal("Update Vulkan", WslEnvironmentService.VulkanToolsActionLabel(new WslToolSnapshot(false, false, true, "CPU missing", "CUDA missing", "Vulkan OK")));
+        Assert.Equal("Install Intel oneAPI", WslEnvironmentService.SyclToolsActionLabel(WslEnvironmentService.UnknownToolSnapshot()));
+        Assert.Equal("Update Intel oneAPI", WslEnvironmentService.SyclToolsActionLabel(WslEnvironmentService.UnknownToolSnapshot() with { SyclToolsInstalled = true }));
         Assert.Equal("cuda-toolkit-13-2", WslSetupCommands.CudaToolkitPackage);
         Assert.Contains("cuda-keyring_1.1-1_all.deb", WslSetupCommands.InstallCudaToolkitCommand, StringComparison.Ordinal);
         Assert.Contains("/usr/local/cuda*/bin/nvcc", WslSetupCommands.InstallCudaToolkitCommand, StringComparison.Ordinal);
@@ -175,11 +177,15 @@ public sealed partial class ReleaseHardeningTests
         Assert.True(tools.CpuToolsInstalled);
         Assert.False(tools.CudaToolsInstalled);
         Assert.True(tools.VulkanToolsInstalled);
-        Assert.Equal("CPU OK, CMake 3.28 | CUDA missing nvcc | Vulkan OK, Microsoft Direct3D12", WslEnvironmentService.ToolSummary(tools));
+        Assert.Equal("CPU OK, CMake 3.28 | CUDA missing nvcc | Vulkan OK, Microsoft Direct3D12 | SYCL missing", WslEnvironmentService.ToolSummary(tools));
         Assert.Equal("Update CPU Tools", WslEnvironmentService.CpuToolsActionLabel(tools));
         Assert.Equal("Install CUDA", WslEnvironmentService.CudaToolsActionLabel(tools));
         Assert.Equal("Update Vulkan", WslEnvironmentService.VulkanToolsActionLabel(tools));
-        Assert.Equal("CPU tools unknown | CUDA unknown | Vulkan unknown", WslEnvironmentService.ToolSummary(unknownTools));
+        Assert.Equal("CPU tools unknown | CUDA unknown | Vulkan unknown | SYCL unknown", WslEnvironmentService.ToolSummary(unknownTools));
+        var syclTools = WslEnvironmentService.ParseToolProbeOutput("SYCL=1\nSYCL_SUMMARY=SYCL OK, icpx 2025.2, [level_zero:gpu:0] Intel(R) Arc(TM) Graphics");
+        Assert.True(syclTools.SyclToolsInstalled);
+        Assert.Equal("SYCL OK, icpx 2025.2, [level_zero:gpu:0] Intel(R) Arc(TM) Graphics", syclTools.SyclSummary);
+        Assert.Contains("SYCL_SUMMARY", WslSetupCommands.ToolProbeCommand, StringComparison.Ordinal);
         Assert.Contains("Ubuntu-24.04", WslEnvironmentService.CudaToolkitIncompleteMessage("Ubuntu-24.04", "CUDA missing nvcc"), StringComparison.Ordinal);
         Assert.Contains("CUDA missing nvcc", WslEnvironmentService.CudaToolkitIncompleteMessage("Ubuntu-24.04", "CUDA missing nvcc"), StringComparison.Ordinal);
         Assert.Contains("Ubuntu-24.04", WslEnvironmentService.VulkanToolsIncompleteMessage("Ubuntu-24.04", "Vulkan missing glslc"), StringComparison.Ordinal);

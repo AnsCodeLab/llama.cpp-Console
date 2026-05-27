@@ -57,6 +57,79 @@ public static class GpuStatusService
         return $"GPU {index}: {utilization}% | {temperature}C | {memory}";
     }
 
+    public static string FormatIntelArcStatus(string? syclLsLine, string? freqMhz)
+    {
+        if (string.IsNullOrWhiteSpace(syclLsLine))
+            return "Intel Arc GPU";
+
+        // sycl-ls line format: "[level_zero:gpu:0] Intel(R) Arc(TM) Graphics [...]"
+        var name = "Intel Arc GPU";
+        var afterBracket = syclLsLine.IndexOf(']');
+        if (afterBracket >= 0 && afterBracket + 1 < syclLsLine.Length)
+        {
+            var parsed = syclLsLine[(afterBracket + 1)..].Trim();
+            var secondBracket = parsed.IndexOf('[');
+            if (secondBracket > 0) parsed = parsed[..secondBracket].Trim();
+            if (!string.IsNullOrWhiteSpace(parsed)) name = parsed;
+        }
+        return string.IsNullOrWhiteSpace(freqMhz) ? name : $"{name} — {freqMhz} MHz";
+    }
+
+    public static async Task<string> IntelArcSummaryAsync(string wslExe, string wslDistro, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // Primary: sycl-ls for device name
+            var syclLsLine = await RunWslCommandAsync(
+                wslExe, wslDistro,
+                "sycl-ls 2>/dev/null | grep -i 'level_zero' | head -n 1",
+                cancellationToken);
+
+            // Secondary (best-effort): current GPU frequency from sysfs
+            var freqMhz = await RunWslCommandAsync(
+                wslExe, wslDistro,
+                "cat /sys/class/drm/card*/gt/gt0/rps_cur_freq_mhz 2>/dev/null | head -n 1",
+                cancellationToken);
+
+            if (string.IsNullOrWhiteSpace(syclLsLine) && string.IsNullOrWhiteSpace(freqMhz))
+                return "Unavailable";
+
+            return FormatIntelArcStatus(syclLsLine?.Trim(), freqMhz?.Trim());
+        }
+        catch
+        {
+            return "Unavailable";
+        }
+    }
+
+    private static async Task<string?> RunWslCommandAsync(string wslExe, string wslDistro, string bashScript, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo(wslExe)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            psi.ArgumentList.Add("-d");
+            psi.ArgumentList.Add(wslDistro);
+            psi.ArgumentList.Add("--");
+            psi.ArgumentList.Add("bash");
+            psi.ArgumentList.Add("-lc");
+            psi.ArgumentList.Add(bashScript);
+            using var process = Process.Start(psi);
+            if (process is null) return null;
+            var outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
+            try { await process.WaitForExitAsync(cancellationToken).WaitAsync(TimeSpan.FromSeconds(3), cancellationToken); }
+            catch (TimeoutException) { TryKillProcessTree(process); return null; }
+            return await outputTask;
+        }
+        catch { return null; }
+    }
+
     private static void TryKillProcessTree(Process process)
     {
         try

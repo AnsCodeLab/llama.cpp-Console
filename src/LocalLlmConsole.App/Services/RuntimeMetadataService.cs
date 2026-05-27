@@ -42,6 +42,7 @@ public static class RuntimeMetadataService
             {
                 if (runtime.Backend == RuntimeBackend.Cuda || text.Contains("cuda", StringComparison.OrdinalIgnoreCase)) return "official-cuda";
                 if (runtime.Backend == RuntimeBackend.Vulkan || text.Contains("vulkan", StringComparison.OrdinalIgnoreCase)) return "official-vulkan";
+                if (runtime.Backend == RuntimeBackend.Sycl || text.Contains("sycl", StringComparison.OrdinalIgnoreCase)) return "official-sycl";
                 return "official-cpu";
             }
 

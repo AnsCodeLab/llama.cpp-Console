@@ -130,7 +130,9 @@ public sealed partial class LlamaProcessSupervisor : IDisposable
                 ? "$LD_LIBRARY_PATH"
                 : $"{BashQuote(executableDir)}:{BashQuote(runtimeLibDir)}:${{LD_LIBRARY_PATH:-}}";
             var argv0 = string.IsNullOrWhiteSpace(_lastWslProcessMarker) ? "" : $" -a {BashQuote(_lastWslProcessMarker)}";
-            var command = $"export LD_LIBRARY_PATH={libraryPath}; cd {BashQuote(string.IsNullOrWhiteSpace(executableDir) ? "/" : executableDir)}; exec{argv0} {BashQuote(executable)} {string.Join(" ", args.Select(BashQuote))}";
+            // SYCL env vars: UR_L0 relaxed alloc (Intel Arc UMA), device selector, Sysman API, persistent kernel cache.
+            var syclEnvPrefix = request.Backend == RuntimeBackend.Sycl ? "export UR_L0_ENABLE_RELAXED_ALLOCATION_LIMITS=1; export ONEAPI_DEVICE_SELECTOR=level_zero:0; export ZES_ENABLE_SYSMAN=1; export SYCL_CACHE_PERSISTENT=1; source /opt/intel/oneapi/setvars.sh --force 2>/dev/null || true; " : "";
+            var command = $"{syclEnvPrefix}export LD_LIBRARY_PATH={libraryPath}; cd {BashQuote(string.IsNullOrWhiteSpace(executableDir) ? "/" : executableDir)}; exec{argv0} {BashQuote(executable)} {string.Join(" ", args.Select(BashQuote))}";
             psi.ArgumentList.Add("-d");
             psi.ArgumentList.Add(settings.WslDistro);
             psi.ArgumentList.Add("--");

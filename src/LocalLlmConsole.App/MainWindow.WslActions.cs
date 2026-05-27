@@ -227,6 +227,70 @@ public partial class MainWindow
         await Task.CompletedTask;
     }
 
+    private async Task InstallUbuntuSyclRuntimeAsync()
+    {
+        var distro = SelectedUbuntuDistroName();
+        if (string.IsNullOrWhiteSpace(distro)) { SetStatus("Install or select an Ubuntu distro first."); return; }
+        var result = ThemedMessageBox.Show(
+            this,
+            $"This opens PowerShell and installs Intel Level Zero GPU runtime packages inside {distro}:\n\nsudo apt install -y {WslSetupCommands.SyclRuntimePackages}\n\nIMPORTANT: installs libze-intel-gpu1 (not intel-level-zero-gpu — that package causes IGC registry crashes).",
+            "Install Intel GPU runtime",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Information);
+        if (result != MessageBoxResult.Yes) return;
+        CommandLineService.StartVisibleWslBashScript(distro, WslSetupCommands.InstallSyclRuntimeCommand, elevated: false);
+        SetStatus($"Intel GPU runtime install started for {distro}.");
+        await Task.CompletedTask;
+    }
+
+    private async Task DeleteUbuntuSyclRuntimeAsync()
+    {
+        var distro = SelectedUbuntuDistroName();
+        if (string.IsNullOrWhiteSpace(distro)) { SetStatus("Install or select an Ubuntu distro first."); return; }
+        var result = ThemedMessageBox.Show(
+            this,
+            $"This opens PowerShell and removes Intel Level Zero GPU runtime packages from {distro}:\n\nsudo apt remove -y {WslSetupCommands.SyclRuntimePackages}",
+            "Delete Intel GPU runtime",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (result != MessageBoxResult.Yes) return;
+        CommandLineService.StartVisibleWslBashScript(distro, WslSetupCommands.RemoveSyclRuntimeCommand, elevated: false);
+        SetStatus($"Intel GPU runtime removal started for {distro}.");
+        await Task.CompletedTask;
+    }
+
+    private async Task InstallUbuntuSyclOneApiAsync()
+    {
+        var distro = SelectedUbuntuDistroName();
+        if (string.IsNullOrWhiteSpace(distro)) { SetStatus("Install or select an Ubuntu distro first."); return; }
+        var result = ThemedMessageBox.Show(
+            this,
+            $"This opens PowerShell and installs Intel oneAPI DPC++ compiler + MKL (pinned to 2025.2) inside {distro}. Version 2025.3 crashes on Meteor Lake iGPU after inference — do not upgrade past 2025.2. Ubuntu may ask for your Linux sudo password.",
+            "Install Intel oneAPI 2025.2",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Information);
+        if (result != MessageBoxResult.Yes) return;
+        CommandLineService.StartVisibleWslBashScript(distro, WslSetupCommands.InstallSyclOneApiCommand, elevated: false);
+        SetStatus($"Intel oneAPI install started for {distro}.");
+        await Task.CompletedTask;
+    }
+
+    private async Task DeleteUbuntuSyclOneApiAsync()
+    {
+        var distro = SelectedUbuntuDistroName();
+        if (string.IsNullOrWhiteSpace(distro)) { SetStatus("Install or select an Ubuntu distro first."); return; }
+        var result = ThemedMessageBox.Show(
+            this,
+            $"This opens PowerShell and removes Intel oneAPI DPC++ compiler + MKL packages from {distro}.",
+            "Delete Intel oneAPI",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (result != MessageBoxResult.Yes) return;
+        CommandLineService.StartVisibleWslBashScript(distro, WslSetupCommands.RemoveSyclOneApiCommand, elevated: false);
+        SetStatus($"Intel oneAPI removal started for {distro}.");
+        await Task.CompletedTask;
+    }
+
     private string SelectedUbuntuDistroName()
     {
         if (_wslDistroGrid?.SelectedItem is UiRow row)

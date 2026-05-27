@@ -23,6 +23,7 @@ public partial class MainWindow
             await EnsureRuntimeLaunchPrerequisitesAsync(runtime, launchSettings);
             await _llama.StartAsync(runtime, model, launchSettings, Path.Combine(_workspaceRoot, "logs"));
             _activeRuntimeSettings = launchSettings;
+            _activeRuntimeBackend = runtime.Backend;
             await SaveActiveRuntimeSessionAsync(runtime, model, launchSettings);
             StartRuntimeReadinessMonitor(model, launchSettings);
             StartRuntimeDashboardRefreshTimer();
@@ -189,6 +190,7 @@ public partial class MainWindow
         ResetIdleCounters();
         _llama.Stop();
         _activeRuntimeSettings = null;
+        _activeRuntimeBackend = RuntimeBackend.Cpu;
         ClearActiveRuntimeSession();
         ResetMetricCounters();
         await RefreshOverviewAsync();

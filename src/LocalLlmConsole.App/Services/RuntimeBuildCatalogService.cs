@@ -14,6 +14,7 @@ public static class RuntimeBuildCatalogService
         new("official-cpu", "Official llama.cpp CPU", "https://github.com/ggml-org/llama.cpp.git", "master", false),
         new("official-cuda", "Official llama.cpp CUDA", "https://github.com/ggml-org/llama.cpp.git", "master", true),
         new("official-vulkan", "Official llama.cpp Vulkan", "https://github.com/ggml-org/llama.cpp.git", "master", false, Backend: "vulkan"),
+        new("official-sycl", "Official llama.cpp SYCL (Intel Arc)", "https://github.com/ggml-org/llama.cpp.git", "master", false, Backend: "sycl"),
         new("atomic-turboquant-cuda", "Atomic TurboQuant CUDA", "https://github.com/AtomicBot-ai/atomic-llama-cpp-turboquant.git", "", true),
         new("ik-llama-cuda", "ik_llama.cpp CUDA", "https://github.com/ikawrakow/ik_llama.cpp.git", "", true),
         new("thetom-turboquant-cuda", "TheTom TurboQuant CUDA", "https://github.com/TheTom/llama-cpp-turboquant.git", "", true)
@@ -205,6 +206,7 @@ public static class RuntimeBuildCatalogService
     {
         RuntimeBackend.Cuda => "cuda",
         RuntimeBackend.Vulkan => "vulkan",
+        RuntimeBackend.Sycl => "sycl",
         _ => "cpu"
     };
 
@@ -213,6 +215,7 @@ public static class RuntimeBuildCatalogService
         {
             RuntimeBackend.Cuda => "CUDA WSL",
             RuntimeBackend.Vulkan => "Vulkan WSL",
+            RuntimeBackend.Sycl => "SYCL WSL",
             _ => "CPU WSL"
         };
 
@@ -221,6 +224,7 @@ public static class RuntimeBuildCatalogService
         {
             RuntimeBackend.Cuda => "CUDA",
             RuntimeBackend.Vulkan => "Vulkan",
+            RuntimeBackend.Sycl => "SYCL",
             _ => "CPU"
         };
 
@@ -229,6 +233,7 @@ public static class RuntimeBuildCatalogService
         {
             "cuda" => "cuda",
             "vulkan" => "vulkan",
+            "sycl" => "sycl",
             _ => "cpu"
         };
 
@@ -237,6 +242,7 @@ public static class RuntimeBuildCatalogService
         {
             "cuda" => RuntimeBackend.Cuda,
             "vulkan" => RuntimeBackend.Vulkan,
+            "sycl" => RuntimeBackend.Sycl,
             _ when cuda => RuntimeBackend.Cuda,
             _ => RuntimeBackend.Cpu
         };

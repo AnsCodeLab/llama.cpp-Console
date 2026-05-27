@@ -30,7 +30,8 @@ public enum RuntimeBackend
     Cpu,
     Cuda,
     Vulkan,
-    Metal
+    Metal,
+    Sycl
 }
 
 public sealed record ModelRecord(

@@ -9,6 +9,44 @@ public static class WslSetupCommands
     public const string VulkanToolsPackages = "libvulkan-dev glslc spirv-headers vulkan-tools mesa-vulkan-drivers";
     public const string InstallVulkanToolsCommand = "set -e; sudo apt update; sudo apt install -y " + VulkanToolsPackages + "; vulkaninfo --summary";
     public const string RemoveVulkanToolsCommand = "set -e; sudo apt remove -y " + VulkanToolsPackages + "; sudo apt autoremove -y";
+    // IMPORTANT: use libze-intel-gpu1, NOT intel-level-zero-gpu — the latter triggers IGC registry crashes on Meteor Lake.
+    public const string SyclRuntimePackages = "libze1 libze-intel-gpu1 libze-dev intel-opencl-icd";
+    public const string InstallSyclRuntimeCommand = "set -e; sudo apt update; sudo apt install -y " + SyclRuntimePackages;
+    public const string RemoveSyclRuntimeCommand = "set -e; sudo apt remove -y " + SyclRuntimePackages + "; sudo apt autoremove -y";
+    // IMPORTANT: pinned to 2025.2 — version 2025.3 triggers a GPF crash on Meteor Lake iGPU after inference.
+    public const string SyclOneApiPackages =
+        "intel-oneapi-compiler-dpcpp-cpp=2025.2.1-16 " +
+        "intel-oneapi-mkl-devel=2025.2.0-1 " +
+        "intel-oneapi-dnnl-devel=2025.2.0-629";
+    public const string InstallSyclOneApiCommand =
+        "set -e; " +
+        "wget -O- https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB " +
+        "  | gpg --dearmor | sudo tee /usr/share/keyrings/oneapi-archive-keyring.gpg > /dev/null; " +
+        "echo 'deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.gpg] https://apt.repos.intel.com/oneapi all main' " +
+        "  | sudo tee /etc/apt/sources.list.d/oneAPI.list; " +
+        "sudo apt update; " +
+        "sudo apt install -y " + SyclOneApiPackages + "; " +
+        "source /opt/intel/oneapi/setvars.sh --force 2>/dev/null || true; " +
+        "sycl-ls";
+    public const string RemoveSyclOneApiCommand =
+        "set -e; sudo apt remove -y intel-oneapi-compiler-dpcpp-cpp intel-oneapi-mkl-devel intel-oneapi-dnnl-devel; sudo apt autoremove -y";
+    public const string SyclOneApiPreflightCommand = """
+set -e
+if ! command -v icpx >/dev/null 2>&1; then
+  if [ -f /opt/intel/oneapi/setvars.sh ]; then
+    source /opt/intel/oneapi/setvars.sh --force
+  else
+    echo "Intel oneAPI not found. Use WSL Linux > Install Intel oneAPI from the app." >&2
+    exit 2
+  fi
+fi
+if ! sycl-ls 2>/dev/null | grep -qi "level_zero"; then
+  echo "No Level Zero Intel GPU device visible. Ensure libze-intel-gpu1 is installed and /dev/dxg is accessible." >&2
+  exit 2
+fi
+icpx --version | head -n 1
+sycl-ls
+""";
     public const string ToolProbeCommand = """
 set +e
 missing_cpu=""
@@ -69,6 +107,32 @@ if [ -z "$missing_vulkan" ]; then
 else
   echo "VULKAN=0"
   echo "VULKAN_SUMMARY=Vulkan missing:${missing_vulkan}"
+fi
+
+sycl_icpx=
+if command -v icpx >/dev/null 2>&1; then
+  sycl_icpx=$(command -v icpx)
+elif [ -f /opt/intel/oneapi/setvars.sh ]; then
+  source /opt/intel/oneapi/setvars.sh --force 2>/dev/null || true
+  command -v icpx >/dev/null 2>&1 && sycl_icpx=$(command -v icpx)
+fi
+if [ -z "$sycl_icpx" ] && [ -f /opt/intel/oneapi/compiler/latest/bin/icpx ]; then
+  sycl_icpx=/opt/intel/oneapi/compiler/latest/bin/icpx
+fi
+if [ -n "$sycl_icpx" ]; then
+  sycl_out=$(sycl-ls 2>/dev/null || true)
+  if echo "$sycl_out" | grep -qi "level_zero"; then
+    sycl_ver=$("$sycl_icpx" --version 2>/dev/null | head -n 1)
+    sycl_device=$(echo "$sycl_out" | grep -i "level_zero" | head -n 1 | sed 's/.*\[/[/')
+    echo "SYCL=1"
+    echo "SYCL_SUMMARY=SYCL OK${sycl_ver:+, $sycl_ver}${sycl_device:+, $sycl_device}"
+  else
+    echo "SYCL=0"
+    echo "SYCL_SUMMARY=SYCL missing Level Zero device (check libze-intel-gpu1)"
+  fi
+else
+  echo "SYCL=0"
+  echo "SYCL_SUMMARY=SYCL missing icpx (oneAPI not installed)"
 fi
 """;
     public const string CudaToolkitPreflightCommand = """

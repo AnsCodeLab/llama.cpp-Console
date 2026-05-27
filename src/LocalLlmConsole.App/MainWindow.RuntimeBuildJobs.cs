@@ -118,6 +118,8 @@ public partial class MainWindow
             await EnsureWslCudaToolkitReadyAsync(_settings.WslDistro);
         if (backend == RuntimeBackend.Vulkan)
             await EnsureWslVulkanToolsReadyAsync(_settings.WslDistro);
+        if (backend == RuntimeBackend.Sycl)
+            await EnsureWslSyclOneApiReadyAsync(_settings.WslDistro);
 
         Directory.CreateDirectory(_settings.RuntimeRoot);
         Directory.CreateDirectory(_settings.CacheRoot);

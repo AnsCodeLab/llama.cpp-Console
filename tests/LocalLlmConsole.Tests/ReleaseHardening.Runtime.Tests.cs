@@ -412,6 +412,20 @@ public sealed partial class ReleaseHardeningTests
 
 
     [Fact]
+    public void GpuStatusServiceFormatsIntelArcStatusLine()
+    {
+        Assert.Equal(
+            "Intel(R) Arc(TM) Graphics — 1450 MHz",
+            GpuStatusService.FormatIntelArcStatus("[level_zero:gpu:0] Intel(R) Arc(TM) Graphics", "1450"));
+        Assert.Equal(
+            "Intel(R) Arc(TM) Graphics",
+            GpuStatusService.FormatIntelArcStatus("[level_zero:gpu:0] Intel(R) Arc(TM) Graphics", null));
+        Assert.Equal("Intel Arc GPU", GpuStatusService.FormatIntelArcStatus("", "750"));
+        Assert.Equal("Intel Arc GPU", GpuStatusService.FormatIntelArcStatus(null, null));
+    }
+
+
+    [Fact]
     public void RuntimeEndpointServiceBuildsLocalAndLanUrls()
     {
         var root = CreateTempRoot();
@@ -500,6 +514,8 @@ public sealed partial class ReleaseHardeningTests
 
         Assert.Equal("official-cuda", RuntimeMetadataService.ManagedPresetId(runtime));
         Assert.Equal("official-vulkan", RuntimeMetadataService.ManagedPresetId(runtime with { Name = "llama.cpp Vulkan", Backend = RuntimeBackend.Vulkan }));
+        Assert.Equal("official-sycl", RuntimeMetadataService.ManagedPresetId(runtime with { Name = "llama.cpp SYCL", Backend = RuntimeBackend.Sycl }));
+        Assert.Equal("official-sycl", RuntimeMetadataService.ManagedPresetId(runtime with { Name = "llama.cpp sycl wsl-sycl build", Backend = RuntimeBackend.Cpu }));
         Assert.Equal(Path.Combine(root, "runtime"), RuntimeMetadataService.Folder(runtime));
         Assert.Equal("abcdef1234567890", RuntimeMetadataService.Commit(runtime));
         Assert.True(RuntimeMetadataService.CommitsMatch("abcdef12", "abcdef1234567890"));
@@ -737,6 +753,74 @@ public sealed partial class ReleaseHardeningTests
 
         Assert.Contains("-Vulkan", vulkanArgs);
         Assert.DoesNotContain("-Cuda", vulkanArgs);
+
+        var syclPreset = new RuntimeBuildPreset("official-sycl", "Official SYCL", "https://example.com/repo.git", "master", false, Backend: "sycl");
+        var syclPsi = RuntimeBuildToolService.CreateBuildProcessStartInfo(
+            "powershell.exe",
+            @"D:\tools\Build-LlamaCppRuntime.ps1",
+            @"D:\cache\source",
+            @"D:\cache\build",
+            @"D:\runtimes\install",
+            syclPreset,
+            "Ubuntu-24.04",
+            "marker-3",
+            @"C:\Windows\System32\wsl.exe",
+            noUpdate: false);
+        var syclArgs = syclPsi.ArgumentList.ToArray();
+
+        Assert.Contains("-Sycl", syclArgs);
+        Assert.DoesNotContain("-Cuda", syclArgs);
+        Assert.DoesNotContain("-Vulkan", syclArgs);
+    }
+
+
+    [Fact]
+    public void RuntimeBuildCatalogServiceExposesSyclPresetWithCorrectBackend()
+    {
+        var rows = RuntimeBuildCatalogService.PresetRows(CreateTempRoot());
+        var sycl = rows.Single(preset => preset.Id == "official-sycl");
+        var sourceEntry = new RuntimeSourceEntry(
+            sycl.Id, sycl.Label, sycl.RepoUrl, sycl.Branch, sycl.Cuda,
+            "/src", "abc", DateTimeOffset.UtcNow, "sycl");
+
+        Assert.Equal(RuntimeBackend.Sycl, RuntimeBuildCatalogService.BuildBackend(sycl));
+        Assert.Equal("SYCL WSL", RuntimeBuildCatalogService.BackendLabel(sycl));
+        Assert.Equal("SYCL", RuntimeBuildCatalogService.BackendLabel(sourceEntry));
+        Assert.Equal("sycl", RuntimeBuildCatalogService.BackendKey(RuntimeBackend.Sycl));
+    }
+
+
+    [Fact]
+    public void RuntimeAdapterAddsSyclGpuLayersAndForcesNoMmapRegardlessOfMmapSetting()
+    {
+        var withMmapOn = ValidLaunchRequest() with
+        {
+            Backend = RuntimeBackend.Sycl,
+            GpuLayers = 999,
+            MmapMode = "on"
+        };
+        var withMmapAuto = ValidLaunchRequest() with
+        {
+            Backend = RuntimeBackend.Sycl,
+            GpuLayers = 0,
+            MmapMode = "auto"
+        };
+
+        var argsOn = RuntimeAdapter.BuildArgs(withMmapOn);
+        var argsAuto = RuntimeAdapter.BuildArgs(withMmapAuto);
+
+        // SYCL gets --n-gpu-layers
+        Assert.Contains("--n-gpu-layers", argsOn);
+        Assert.Contains("999", argsOn);
+        // --no-mmap forced even when MmapMode = "on"
+        Assert.Contains("--no-mmap", argsOn);
+        Assert.DoesNotContain(argsOn, a => a == "--mmap");
+        // --no-mmap forced when MmapMode = "auto"
+        Assert.Contains("--no-mmap", argsAuto);
+        Assert.DoesNotContain(argsAuto, a => a == "--mmap");
+        // --n-gpu-layers also present when GpuLayers = 0 (SYCL always emits it)
+        Assert.Contains("--n-gpu-layers", argsAuto);
+        Assert.Contains("0", argsAuto);
     }
 
 

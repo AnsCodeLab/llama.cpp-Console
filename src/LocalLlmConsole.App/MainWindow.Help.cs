@@ -195,6 +195,8 @@ public partial class MainWindow
                 HighlightHelpButton(_wslInstallBuildToolsButton, focus: true);
                 HighlightHelpButton(_wslInstallCudaToolkitButton, focus: false);
                 HighlightHelpButton(_wslInstallVulkanToolsButton, focus: false);
+                HighlightHelpButton(_wslInstallSyclRuntimeButton, focus: false);
+                HighlightHelpButton(_wslInstallSyclOneApiButton, focus: false);
                 break;
         }
     }
@@ -204,7 +206,8 @@ public partial class MainWindow
         foreach (var button in new[]
         {
             _wslInstallButton, _wslCheckUpdatesButton, _wslInstallUbuntuButton, _wslCheckUbuntuUpdatesButton,
-            _wslInstallBuildToolsButton, _wslInstallCudaToolkitButton, _wslInstallVulkanToolsButton
+            _wslInstallBuildToolsButton, _wslInstallCudaToolkitButton, _wslInstallVulkanToolsButton,
+            _wslInstallSyclRuntimeButton, _wslInstallSyclOneApiButton
         })
         {
             if (button is not null) button.Tag = null;
