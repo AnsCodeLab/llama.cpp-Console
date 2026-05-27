@@ -168,6 +168,10 @@ public partial class MainWindow
     private WpfButton? _wslDeleteBuildToolsButton;
     private WpfButton? _wslDeleteCudaToolkitButton;
     private WpfButton? _wslDeleteVulkanToolsButton;
+    private WpfButton? _wslInstallSyclRuntimeButton;
+    private WpfButton? _wslInstallSyclOneApiButton;
+    private WpfButton? _wslDeleteSyclRuntimeButton;
+    private WpfButton? _wslDeleteSyclOneApiButton;
     private WpfProgressBar? _runtimeDashboardModelProgress;
     private TextBlock? _modelsFolderText;
     private TextBlock? _runtimesFolderText;

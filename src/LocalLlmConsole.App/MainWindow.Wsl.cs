@@ -109,6 +109,24 @@ public partial class MainWindow
             out _wslDeleteVulkanToolsButton,
             "Delete",
             async (_, _) => await DeleteUbuntuVulkanToolsAsync()));
+        panel.Children.Add(WslToolActionRow(
+            "Intel GPU runtime",
+            $"Install Intel Level Zero GPU runtime packages ({WslSetupCommands.SyclRuntimePackages}) inside the selected Ubuntu distro. Required for SYCL builds.",
+            out _wslInstallSyclRuntimeButton,
+            "Install Intel GPU",
+            async (_, _) => await InstallUbuntuSyclRuntimeAsync(),
+            out _wslDeleteSyclRuntimeButton,
+            "Delete",
+            async (_, _) => await DeleteUbuntuSyclRuntimeAsync()));
+        panel.Children.Add(WslToolActionRow(
+            "Intel oneAPI",
+            $"Install Intel oneAPI DPC++ compiler + MKL (pinned to 2025.2 — version 2025.3 has a GPU crash on Meteor Lake). Required for llama.cpp SYCL builds.",
+            out _wslInstallSyclOneApiButton,
+            "Install oneAPI",
+            async (_, _) => await InstallUbuntuSyclOneApiAsync(),
+            out _wslDeleteSyclOneApiButton,
+            "Delete",
+            async (_, _) => await DeleteUbuntuSyclOneApiAsync()));
         return panel;
     }
 
@@ -294,12 +312,20 @@ public partial class MainWindow
         SetButtonVisibility(_wslDeleteBuildToolsButton, report.WslExeFound && hasUbuntu && tools.CpuToolsInstalled);
         SetButtonVisibility(_wslDeleteCudaToolkitButton, report.WslExeFound && hasUbuntu && tools.CudaToolsInstalled);
         SetButtonVisibility(_wslDeleteVulkanToolsButton, report.WslExeFound && hasUbuntu && tools.VulkanToolsInstalled);
+        SetButtonVisibility(_wslInstallSyclRuntimeButton, report.WslExeFound && hasUbuntu);
+        SetButtonVisibility(_wslInstallSyclOneApiButton, report.WslExeFound && hasUbuntu);
+        SetButtonVisibility(_wslDeleteSyclRuntimeButton, report.WslExeFound && hasUbuntu && tools.SyclToolsInstalled);
+        SetButtonVisibility(_wslDeleteSyclOneApiButton, report.WslExeFound && hasUbuntu && tools.SyclToolsInstalled);
         if (_wslInstallBuildToolsButton is not null)
             _wslInstallBuildToolsButton.Content = WslEnvironmentService.CpuToolsActionLabel(tools);
         if (_wslInstallCudaToolkitButton is not null)
             _wslInstallCudaToolkitButton.Content = WslEnvironmentService.CudaToolsActionLabel(tools);
         if (_wslInstallVulkanToolsButton is not null)
             _wslInstallVulkanToolsButton.Content = WslEnvironmentService.VulkanToolsActionLabel(tools);
+        if (_wslInstallSyclRuntimeButton is not null)
+            _wslInstallSyclRuntimeButton.Content = WslEnvironmentService.SyclToolsActionLabel(tools);
+        if (_wslInstallSyclOneApiButton is not null)
+            _wslInstallSyclOneApiButton.Content = WslEnvironmentService.SyclToolsActionLabel(tools);
     }
 
     private static void SetButtonVisibility(WpfButton? button, bool visible)
