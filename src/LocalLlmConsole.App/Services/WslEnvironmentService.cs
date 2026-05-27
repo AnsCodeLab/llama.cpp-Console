@@ -24,7 +24,9 @@ public sealed record WslToolSnapshot(
     bool VulkanToolsInstalled,
     string CpuSummary,
     string CudaSummary,
-    string VulkanSummary);
+    string VulkanSummary,
+    bool SyclToolsInstalled = false,
+    string SyclSummary = "SYCL unknown");
 
 public sealed class WslEnvironmentService
 {
@@ -134,7 +136,7 @@ public sealed class WslEnvironmentService
     }
 
     public static WslToolSnapshot UnknownToolSnapshot()
-        => new(false, false, false, "CPU tools unknown", "CUDA unknown", "Vulkan unknown");
+        => new(false, false, false, "CPU tools unknown", "CUDA unknown", "Vulkan unknown", false, "SYCL unknown");
 
     public static WslToolSnapshot ParseToolProbeOutput(string output)
     {
@@ -142,16 +144,20 @@ public sealed class WslEnvironmentService
         var cpu = values.TryGetValue("CPU", out var cpuValue) && cpuValue == "1";
         var cuda = values.TryGetValue("CUDA", out var cudaValue) && cudaValue == "1";
         var vulkan = values.TryGetValue("VULKAN", out var vulkanValue) && vulkanValue == "1";
+        var sycl = values.TryGetValue("SYCL", out var syclValue) && syclValue == "1";
+        var syclSummary = values.GetValueOrDefault("SYCL_SUMMARY", sycl ? "SYCL OK" : "SYCL missing");
         return new WslToolSnapshot(
             cpu,
             cuda,
             vulkan,
             values.GetValueOrDefault("CPU_SUMMARY", cpu ? "CPU OK" : "CPU missing"),
             values.GetValueOrDefault("CUDA_SUMMARY", cuda ? "CUDA OK" : "CUDA missing"),
-            values.GetValueOrDefault("VULKAN_SUMMARY", vulkan ? "Vulkan OK" : "Vulkan missing"));
+            values.GetValueOrDefault("VULKAN_SUMMARY", vulkan ? "Vulkan OK" : "Vulkan missing"),
+            sycl,
+            syclSummary);
     }
 
-    public static string ToolSummary(WslToolSnapshot tools) => $"{tools.CpuSummary} | {tools.CudaSummary} | {tools.VulkanSummary}";
+    public static string ToolSummary(WslToolSnapshot tools) => $"{tools.CpuSummary} | {tools.CudaSummary} | {tools.VulkanSummary} | {tools.SyclSummary}";
 
     public static string CpuToolsActionLabel(WslToolSnapshot tools)
         => tools.CpuToolsInstalled ? "Update CPU Tools" : "Install CPU Tools";

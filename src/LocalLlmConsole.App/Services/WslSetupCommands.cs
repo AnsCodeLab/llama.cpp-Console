@@ -26,7 +26,7 @@ public static class WslSetupCommands
         "  | sudo tee /etc/apt/sources.list.d/oneAPI.list; " +
         "sudo apt update; " +
         "sudo apt install -y " + SyclOneApiPackages + "; " +
-        "source /opt/intel/oneapi/setvars.sh --force; " +
+        "source /opt/intel/oneapi/setvars.sh --force 2>/dev/null || true; " +
         "sycl-ls";
     public const string RemoveSyclOneApiCommand =
         "set -e; sudo apt remove -y intel-oneapi-compiler-dpcpp-cpp intel-oneapi-mkl-devel intel-oneapi-dnnl-devel; sudo apt autoremove -y";
@@ -112,7 +112,11 @@ fi
 sycl_icpx=
 if command -v icpx >/dev/null 2>&1; then
   sycl_icpx=$(command -v icpx)
-elif [ -f /opt/intel/oneapi/compiler/latest/bin/icpx ]; then
+elif [ -f /opt/intel/oneapi/setvars.sh ]; then
+  source /opt/intel/oneapi/setvars.sh --force 2>/dev/null || true
+  command -v icpx >/dev/null 2>&1 && sycl_icpx=$(command -v icpx)
+fi
+if [ -z "$sycl_icpx" ] && [ -f /opt/intel/oneapi/compiler/latest/bin/icpx ]; then
   sycl_icpx=/opt/intel/oneapi/compiler/latest/bin/icpx
 fi
 if [ -n "$sycl_icpx" ]; then
