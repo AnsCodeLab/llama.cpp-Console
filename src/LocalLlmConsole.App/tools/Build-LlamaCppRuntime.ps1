@@ -286,16 +286,12 @@ if [ -n "$vulkan_lib" ]; then vulkan_cmake_args+=(-DVulkan_LIBRARY="$vulkan_lib"
   }
   $SyclPreflight = if ($Sycl) {
 @'
+source /opt/intel/oneapi/setvars.sh --force 2>/dev/null || true
 if ! command -v icpx >/dev/null 2>&1; then
-  if [ -f /opt/intel/oneapi/setvars.sh ]; then
-    source /opt/intel/oneapi/setvars.sh --force
-  else
-    echo "Intel oneAPI (icpx) not found. Use WSL Linux > Install Intel oneAPI from the app." >&2
-    exit 2
-  fi
+  echo "Intel oneAPI (icpx) not found. Use WSL Linux > Install Intel oneAPI from the app." >&2
+  exit 2
 fi
 sycl-ls 2>/dev/null | grep -qi "level_zero" || { echo "No Level Zero Intel GPU device visible." >&2; exit 2; }
-source /opt/intel/oneapi/setvars.sh --force 2>/dev/null || true
 export ONEAPI_DEVICE_SELECTOR=level_zero:0
 export ZES_ENABLE_SYSMAN=1
 sycl_cmake_args=(-DCMAKE_C_COMPILER=icx -DCMAKE_CXX_COMPILER=icpx)
@@ -390,6 +386,7 @@ fi
   $RuntimePath = (Join-Path $InstallDir "bin") -replace '\\', '/'
   $WslRuntimePath = "$WslInstall/bin"
 } else {
+  if ($Sycl) { throw "SYCL requires a WSL build (-Runtime wsl). Intel oneAPI is a Linux-only toolchain." }
   if (-not (Test-Path -LiteralPath $SourceDir)) {
     if ([string]::IsNullOrWhiteSpace($RepoUrl)) { throw "SourceDir does not exist and RepoUrl is empty." }
     $CloneArgs = @("clone", "--depth", "1")
