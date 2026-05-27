@@ -38,6 +38,7 @@ public static class RuntimeBuildToolService
         var backend = RuntimeBuildCatalogService.BuildBackend(preset);
         if (backend == RuntimeBackend.Cuda) psi.ArgumentList.Add("-Cuda");
         if (backend == RuntimeBackend.Vulkan) psi.ArgumentList.Add("-Vulkan");
+        if (backend == RuntimeBackend.Sycl) psi.ArgumentList.Add("-Sycl");
         if (noUpdate) psi.ArgumentList.Add("-NoUpdate");
         return psi;
     }

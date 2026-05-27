@@ -737,6 +737,24 @@ public sealed partial class ReleaseHardeningTests
 
         Assert.Contains("-Vulkan", vulkanArgs);
         Assert.DoesNotContain("-Cuda", vulkanArgs);
+
+        var syclPreset = new RuntimeBuildPreset("official-sycl", "Official SYCL", "https://example.com/repo.git", "master", false, Backend: "sycl");
+        var syclPsi = RuntimeBuildToolService.CreateBuildProcessStartInfo(
+            "powershell.exe",
+            @"D:\tools\Build-LlamaCppRuntime.ps1",
+            @"D:\cache\source",
+            @"D:\cache\build",
+            @"D:\runtimes\install",
+            syclPreset,
+            "Ubuntu-24.04",
+            "marker-3",
+            @"C:\Windows\System32\wsl.exe",
+            noUpdate: false);
+        var syclArgs = syclPsi.ArgumentList.ToArray();
+
+        Assert.Contains("-Sycl", syclArgs);
+        Assert.DoesNotContain("-Cuda", syclArgs);
+        Assert.DoesNotContain("-Vulkan", syclArgs);
     }
 
 

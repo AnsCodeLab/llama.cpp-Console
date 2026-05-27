@@ -16,12 +16,14 @@ param(
   [string] $ProcessMarker = "",
   [switch] $Cuda,
   [switch] $Vulkan,
+  [switch] $Sycl,
   [switch] $Clean,
   [switch] $NoUpdate
 )
 
 $ErrorActionPreference = "Stop"
-if ($Cuda -and $Vulkan) { throw "Choose either -Cuda or -Vulkan, not both." }
+$backendSwitchCount = @($Cuda, $Vulkan, $Sycl) | Where-Object { $_ } | Measure-Object | Select-Object -ExpandProperty Count
+if ($backendSwitchCount -gt 1) { throw "Choose only one of -Cuda, -Vulkan, or -Sycl." }
 
 function ConvertTo-WslPath {
   param([string] $Path)
@@ -282,6 +284,25 @@ if [ -n "$vulkan_lib" ]; then vulkan_cmake_args+=(-DVulkan_LIBRARY="$vulkan_lib"
   } else {
     ":"
   }
+  $SyclPreflight = if ($Sycl) {
+@'
+if ! command -v icpx >/dev/null 2>&1; then
+  if [ -f /opt/intel/oneapi/setvars.sh ]; then
+    source /opt/intel/oneapi/setvars.sh --force
+  else
+    echo "Intel oneAPI (icpx) not found. Use WSL Linux > Install Intel oneAPI from the app." >&2
+    exit 2
+  fi
+fi
+sycl-ls 2>/dev/null | grep -qi "level_zero" || { echo "No Level Zero Intel GPU device visible." >&2; exit 2; }
+source /opt/intel/oneapi/setvars.sh --force 2>/dev/null || true
+export ONEAPI_DEVICE_SELECTOR=level_zero:0
+export ZES_ENABLE_SYSMAN=1
+sycl_cmake_args=(-DCMAKE_C_COMPILER=icx -DCMAKE_CXX_COMPILER=icpx)
+'@
+  } else {
+    "sycl_cmake_args=()"
+  }
   $Defs = @(
     "-DCMAKE_BUILD_TYPE=Release",
     "-DLLAMA_BUILD_SERVER=ON",
@@ -293,6 +314,7 @@ if [ -n "$vulkan_lib" ]; then vulkan_cmake_args+=(-DVulkan_LIBRARY="$vulkan_lib"
   )
   if ($Cuda) { $Defs += "-DGGML_CUDA=ON" }
   if ($Vulkan) { $Defs += "-DGGML_VULKAN=ON" }
+  if ($Sycl) { $Defs += @("-DGGML_SYCL=ON", "-DGGML_SYCL_F16=ON") }
   $DefArgs = ($Defs | ForEach-Object { Quote-Bash $_ }) -join " "
   $CleanBlock = if ($Clean) { "rm -rf $BuildQ" } else { ":" }
   $CloneBlock = if ([string]::IsNullOrWhiteSpace($RepoUrl)) {
@@ -315,6 +337,7 @@ set -e
 $MarkerExport
 $CudaPreflight
 $VulkanPreflight
+$SyclPreflight
 $CloneBlock
 $UpdateBlock
 $CleanBlock
@@ -326,7 +349,7 @@ elif command -v ninja-build >/dev/null 2>&1; then
   generator_args=(-G Ninja -DCMAKE_MAKE_PROGRAM="`$(command -v ninja-build)")
 fi
 if [ `${#generator_args[@]} -gt 0 ]; then echo "Using CMake generator: Ninja"; fi
-cmake -S $SourceQ -B $BuildQ "`${generator_args[@]}" $DefArgs "`${cuda_cmake_args[@]}" "`${vulkan_cmake_args[@]}"
+cmake -S $SourceQ -B $BuildQ "`${generator_args[@]}" $DefArgs "`${cuda_cmake_args[@]}" "`${vulkan_cmake_args[@]}" "`${sycl_cmake_args[@]}"
 build_status=0
 cmake --build $BuildQ --config Release --target install --parallel `$(nproc) || build_status=`$?
 server_path=$InstallQ/bin/llama-server
@@ -409,7 +432,7 @@ fi
   $WslRuntimePath = ""
 }
 
-$Flavor = if ($Cuda) { "cuda" } elseif ($Vulkan) { "vulkan" } else { "cpu" }
+$Flavor = if ($Cuda) { "cuda" } elseif ($Vulkan) { "vulkan" } elseif ($Sycl) { "sycl" } else { "cpu" }
 $Id = Normalize-Id "llama-cpp-$Commit-$Runtime-$Flavor"
 $Metadata = [ordered]@{
   id = $Id
