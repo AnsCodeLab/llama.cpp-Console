@@ -106,6 +106,8 @@ public sealed partial class ReleaseHardeningTests
         Assert.Equal("Update CPU Tools", WslEnvironmentService.CpuToolsActionLabel(new WslToolSnapshot(true, false, false, "CPU OK", "CUDA missing", "Vulkan missing")));
         Assert.Equal("Update CUDA", WslEnvironmentService.CudaToolsActionLabel(new WslToolSnapshot(false, true, false, "CPU missing", "CUDA OK", "Vulkan missing")));
         Assert.Equal("Update Vulkan", WslEnvironmentService.VulkanToolsActionLabel(new WslToolSnapshot(false, false, true, "CPU missing", "CUDA missing", "Vulkan OK")));
+        Assert.Equal("Install Intel oneAPI", WslEnvironmentService.SyclToolsActionLabel(WslEnvironmentService.UnknownToolSnapshot()));
+        Assert.Equal("Update Intel oneAPI", WslEnvironmentService.SyclToolsActionLabel(WslEnvironmentService.UnknownToolSnapshot() with { SyclToolsInstalled = true }));
         Assert.Equal("cuda-toolkit-13-2", WslSetupCommands.CudaToolkitPackage);
         Assert.Contains("cuda-keyring_1.1-1_all.deb", WslSetupCommands.InstallCudaToolkitCommand, StringComparison.Ordinal);
         Assert.Contains("/usr/local/cuda*/bin/nvcc", WslSetupCommands.InstallCudaToolkitCommand, StringComparison.Ordinal);

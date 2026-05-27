@@ -168,6 +168,9 @@ public sealed class WslEnvironmentService
     public static string VulkanToolsActionLabel(WslToolSnapshot tools)
         => tools.VulkanToolsInstalled ? "Update Vulkan" : "Install Vulkan";
 
+    public static string SyclToolsActionLabel(WslToolSnapshot tools) =>
+        tools.SyclToolsInstalled ? "Update Intel oneAPI" : "Install Intel oneAPI";
+
     public static bool LooksLikeWslNotInstalled(string text)
     {
         var normalized = CleanOutput(text).ToLowerInvariant();
