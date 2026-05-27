@@ -757,6 +757,37 @@ public sealed partial class ReleaseHardeningTests
 
 
     [Fact]
+    public void RuntimeAdapterAddsSyclGpuLayersAndForcesNoMmapRegardlessOfMmapSetting()
+    {
+        var withMmapOn = ValidLaunchRequest() with
+        {
+            Backend = RuntimeBackend.Sycl,
+            GpuLayers = 999,
+            MmapMode = "on"
+        };
+        var withMmapAuto = ValidLaunchRequest() with
+        {
+            Backend = RuntimeBackend.Sycl,
+            GpuLayers = 0,
+            MmapMode = "auto"
+        };
+
+        var argsOn = RuntimeAdapter.BuildArgs(withMmapOn);
+        var argsAuto = RuntimeAdapter.BuildArgs(withMmapAuto);
+
+        // SYCL gets --n-gpu-layers
+        Assert.Contains("--n-gpu-layers", argsOn);
+        Assert.Contains("999", argsOn);
+        // --no-mmap forced even when MmapMode = "on"
+        Assert.Contains("--no-mmap", argsOn);
+        Assert.DoesNotContain(argsOn, a => a == "--mmap");
+        // --no-mmap forced when MmapMode = "auto"
+        Assert.Contains("--no-mmap", argsAuto);
+        Assert.DoesNotContain(argsAuto, a => a == "--mmap");
+    }
+
+
+    [Fact]
     public async Task TrackedProcessRunnerCapturesOutputErrorAndStandardInput()
     {
         var runner = new TrackedProcessRunner();

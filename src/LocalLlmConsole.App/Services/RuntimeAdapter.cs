@@ -174,7 +174,7 @@ public static class RuntimeAdapter
         };
         if (!string.IsNullOrWhiteSpace(request.ApiKey))
             args.AddRange(["--api-key", request.ApiKey.Trim()]);
-        if (request.Backend is RuntimeBackend.Cuda or RuntimeBackend.Vulkan)
+        if (request.Backend is RuntimeBackend.Cuda or RuntimeBackend.Vulkan or RuntimeBackend.Sycl)
             args.AddRange(["--n-gpu-layers", request.GpuLayers.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
         args.AddRange([
             "--parallel", request.ParallelSlots.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -236,9 +236,11 @@ public static class RuntimeAdapter
             args.Add("--jinja");
         else if (request.JinjaMode == "off")
             args.Add("--no-jinja");
-        if (request.MmapMode == "on")
+        // SYCL: memcpy from a memory-mapped file silently hangs — force --no-mmap regardless of user setting.
+        var effectiveMmapMode = request.Backend == RuntimeBackend.Sycl ? "off" : request.MmapMode;
+        if (effectiveMmapMode == "on")
             args.Add("--mmap");
-        else if (request.MmapMode == "off")
+        else if (effectiveMmapMode == "off")
             args.Add("--no-mmap");
         if (request.MlockMode == "on")
             args.Add("--mlock");
