@@ -500,6 +500,8 @@ public sealed partial class ReleaseHardeningTests
 
         Assert.Equal("official-cuda", RuntimeMetadataService.ManagedPresetId(runtime));
         Assert.Equal("official-vulkan", RuntimeMetadataService.ManagedPresetId(runtime with { Name = "llama.cpp Vulkan", Backend = RuntimeBackend.Vulkan }));
+        Assert.Equal("official-sycl", RuntimeMetadataService.ManagedPresetId(runtime with { Name = "llama.cpp SYCL", Backend = RuntimeBackend.Sycl }));
+        Assert.Equal("official-sycl", RuntimeMetadataService.ManagedPresetId(runtime with { Name = "llama.cpp sycl wsl-sycl build", Backend = RuntimeBackend.Cpu }));
         Assert.Equal(Path.Combine(root, "runtime"), RuntimeMetadataService.Folder(runtime));
         Assert.Equal("abcdef1234567890", RuntimeMetadataService.Commit(runtime));
         Assert.True(RuntimeMetadataService.CommitsMatch("abcdef12", "abcdef1234567890"));
