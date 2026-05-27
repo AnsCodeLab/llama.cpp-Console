@@ -412,6 +412,20 @@ public sealed partial class ReleaseHardeningTests
 
 
     [Fact]
+    public void GpuStatusServiceFormatsIntelArcStatusLine()
+    {
+        Assert.Equal(
+            "Intel(R) Arc(TM) Graphics — 1450 MHz",
+            GpuStatusService.FormatIntelArcStatus("[level_zero:gpu:0] Intel(R) Arc(TM) Graphics", "1450"));
+        Assert.Equal(
+            "Intel(R) Arc(TM) Graphics",
+            GpuStatusService.FormatIntelArcStatus("[level_zero:gpu:0] Intel(R) Arc(TM) Graphics", null));
+        Assert.Equal("Intel Arc GPU", GpuStatusService.FormatIntelArcStatus("", "750"));
+        Assert.Equal("Intel Arc GPU", GpuStatusService.FormatIntelArcStatus(null, null));
+    }
+
+
+    [Fact]
     public void RuntimeEndpointServiceBuildsLocalAndLanUrls()
     {
         var root = CreateTempRoot();

@@ -42,6 +42,7 @@ public partial class MainWindow
     private readonly MainWindowViewModel _viewModel = new();
     private AppSettings _settings;
     private AppSettings? _activeRuntimeSettings;
+    private RuntimeBackend _activeRuntimeBackend = RuntimeBackend.Cpu;
     private OpenCodeFileSet _openCodeFiles = new("", "");
 
     private readonly HashSet<string> _autoScannedRuntimeRoots = new(StringComparer.OrdinalIgnoreCase);

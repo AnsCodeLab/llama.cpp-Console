@@ -196,7 +196,16 @@ public partial class MainWindow
         if (now - _cachedGpuSummaryAt < TimeSpan.FromSeconds(10))
             return _cachedGpuSummary;
 
-        _cachedGpuSummary = await GpuStatusService.SummaryAsync();
+        if (_activeRuntimeBackend == RuntimeBackend.Sycl)
+        {
+            var wslExe = HostExecutableResolver.WslExe();
+            var wslDistro = (_activeRuntimeSettings ?? _settings).WslDistro;
+            _cachedGpuSummary = await GpuStatusService.IntelArcSummaryAsync(wslExe, wslDistro, default);
+        }
+        else
+        {
+            _cachedGpuSummary = await GpuStatusService.SummaryAsync();
+        }
         _cachedGpuSummaryAt = DateTimeOffset.UtcNow;
         return _cachedGpuSummary;
     }
